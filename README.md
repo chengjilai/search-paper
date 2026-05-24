@@ -6,7 +6,7 @@ Based on [`alisoroushmd/academic-research-mcp`](https://github.com/alisoroushmd/
 
 ## Install
 
-```bash
+```shell
 uv tool install search-paper
 ```
 
