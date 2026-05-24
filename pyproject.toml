@@ -2,6 +2,8 @@
 name = "academic"
 version = "0.1.0"
 description = "CLI for academic paper search across 9 APIs (OpenAlex, Semantic Scholar, PubMed, arXiv, medRxiv, CrossRef, Google Scholar, ORCID, Unpaywall)"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.14"
 dependencies = [
     "defusedxml>=0.7.1",
@@ -12,3 +14,24 @@ dependencies = [
 
 [project.scripts]
 academic = "server:main"
+
+[tool.setuptools]
+py-modules = [
+    "arxiv_client",
+    "cache",
+    "crossref_client",
+    "db",
+    "formatters",
+    "google_scholar_client",
+    "http_client",
+    "medrxiv_client",
+    "openalex_client",
+    "orchestrator",
+    "orcid_client",
+    "pubmed_client",
+    "review_manager",
+    "semantic_scholar_client",
+    "server",
+    "unpaywall_client",
+    "utils",
+]
