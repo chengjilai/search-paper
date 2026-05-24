@@ -1138,7 +1138,7 @@ def main():
     import os, sys, json as _json, argparse
 
     ap = argparse.ArgumentParser(
-        prog="academic",
+        prog="search-paper",
         description="Academic search CLI across 9 APIs (OpenAlex, Semantic Scholar, PubMed, arXiv, medRxiv, CrossRef, Google Scholar, ORCID, Unpaywall)",
     )
     ap.add_argument("--tool", "-t", choices=list(_TOOLS),

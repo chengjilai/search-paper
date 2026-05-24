@@ -1,6 +1,6 @@
 [project]
-name = "academic"
-version = "0.1.0"
+name = "search-paper"
+version = "0.1.1"
 description = "CLI for academic paper search across 9 APIs (OpenAlex, Semantic Scholar, PubMed, arXiv, medRxiv, CrossRef, Google Scholar, ORCID, Unpaywall)"
 readme = "README.md"
 license = "MIT"
@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.scripts]
-academic = "server:main"
+search-paper = "server:main"
 
 [tool.setuptools]
 py-modules = [
