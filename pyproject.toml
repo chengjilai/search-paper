@@ -1,7 +1,7 @@
 [project]
 name = "academic"
 version = "0.1.0"
-description = "Add your description here"
+description = "CLI for academic paper search across 9 APIs (OpenAlex, Semantic Scholar, PubMed, arXiv, medRxiv, CrossRef, Google Scholar, ORCID, Unpaywall)"
 requires-python = ">=3.14"
 dependencies = [
     "defusedxml>=0.7.1",
@@ -9,3 +9,6 @@ dependencies = [
     "requests>=2.34.2",
     "scholarly>=1.7.11",
 ]
+
+[project.scripts]
+academic = "server:main"
