@@ -20,19 +20,19 @@ from typing import Any, Dict, List, Literal, Optional, Union
 import asyncio
 import logging
 
-import google_scholar_client as gs
-import orcid_client
-import semantic_scholar_client as s2
-import arxiv_client
-import medrxiv_client
-import openalex_client as oalex
-import crossref_client as cr
-import unpaywall_client as unpaywall
-import orchestrator
-import cache
-import pubmed_client
-import review_manager
-from formatters import (
+from . import google_scholar_client as gs
+from . import orcid_client
+from . import semantic_scholar_client as s2
+from . import arxiv_client
+from . import medrxiv_client
+from . import openalex_client as oalex
+from . import crossref_client as cr
+from . import unpaywall_client as unpaywall
+from . import orchestrator
+from . import cache
+from . import pubmed_client
+from . import review_manager
+from .formatters import (
     compact_list as _compact_list,
     compact_single as _compact_single,
     error_dict as _error_dict,
@@ -1135,7 +1135,9 @@ _TOOLS = {
 
 
 def main():
-    import os, sys, json as _json, argparse
+    import sys
+    import json as _json
+    import argparse
 
     ap = argparse.ArgumentParser(
         prog="search-paper",

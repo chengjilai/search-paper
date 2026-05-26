@@ -10,8 +10,8 @@ and education.
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
-import cache
-import http_client
+from . import cache
+from . import http_client
 
 ORCID_API_BASE = "https://pub.orcid.org/v3.0"
 HEADERS = {"Accept": "application/json"}

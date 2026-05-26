@@ -13,8 +13,8 @@ from typing import Any, Dict, List, Optional
 
 import defusedxml.ElementTree as ET
 
-import http_client
-import cache
+from . import http_client
+from . import cache
 
 logger = logging.getLogger(__name__)
 

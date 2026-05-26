@@ -12,8 +12,8 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
-import db as _db
-from utils import title_similarity
+from . import db as _db
+from .utils import title_similarity
 
 logger = logging.getLogger(__name__)
 

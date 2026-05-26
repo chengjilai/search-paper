@@ -15,8 +15,8 @@ from typing import Any, Dict, List, Optional
 
 import defusedxml.ElementTree as ET
 
-import cache
-import http_client
+from . import cache
+from . import http_client
 
 ARXIV_API_BASE = "https://export.arxiv.org/api/query"
 ATOM_NS = "{http://www.w3.org/2005/Atom}"

@@ -11,8 +11,8 @@ No API key required. Set CROSSREF_EMAIL for polite pool access (faster responses
 import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
-import cache
-import http_client
+from . import cache
+from . import http_client
 
 CROSSREF_BASE = "https://api.crossref.org"
 

@@ -12,8 +12,8 @@ and version history.
 import re
 from typing import Any, Dict, List
 from urllib.parse import quote
-import cache
-import http_client
+from . import cache
+from . import http_client
 
 MEDRXIV_API = "https://api.medrxiv.org"
 BIORXIV_API = "https://api.biorxiv.org"

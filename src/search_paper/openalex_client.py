@@ -11,8 +11,8 @@ This is the highest-throughput academic API available.
 
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
-import http_client
-import cache
+from . import http_client
+from . import cache
 
 OPENALEX_BASE = "https://api.openalex.org"
 

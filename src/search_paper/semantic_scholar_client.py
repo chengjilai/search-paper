@@ -11,8 +11,8 @@ Set the environment variable S2_API_KEY to use an API key.
 
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
-import http_client
-import cache
+from . import http_client
+from . import cache
 
 S2_API_BASE = "https://api.semanticscholar.org/graph/v1"
 

@@ -1,6 +1,6 @@
 [project]
 name = "search-paper"
-version = "0.1.1"
+version = "0.1.2"
 description = "CLI for academic paper search across 9 APIs (OpenAlex, Semantic Scholar, PubMed, arXiv, medRxiv, CrossRef, Google Scholar, ORCID, Unpaywall)"
 readme = "README.md"
 license = "MIT"
@@ -13,25 +13,7 @@ dependencies = [
 ]
 
 [project.scripts]
-search-paper = "server:main"
+search-paper = "search_paper.server:main"
 
-[tool.setuptools]
-py-modules = [
-    "arxiv_client",
-    "cache",
-    "crossref_client",
-    "db",
-    "formatters",
-    "google_scholar_client",
-    "http_client",
-    "medrxiv_client",
-    "openalex_client",
-    "orchestrator",
-    "orcid_client",
-    "pubmed_client",
-    "review_manager",
-    "semantic_scholar_client",
-    "server",
-    "unpaywall_client",
-    "utils",
-]
+[tool.setuptools.packages.find]
+where = ["src"]

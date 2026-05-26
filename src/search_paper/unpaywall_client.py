@@ -11,7 +11,7 @@ Rate limit: 100,000 requests/day.
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List
-import http_client
+from . import http_client
 
 UNPAYWALL_BASE = "https://api.unpaywall.org/v2"
 

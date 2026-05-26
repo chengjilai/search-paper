@@ -18,7 +18,7 @@ import os
 import time
 from typing import Any, Dict, Optional
 
-import db as _db
+from . import db as _db
 
 logger = logging.getLogger(__name__)
 

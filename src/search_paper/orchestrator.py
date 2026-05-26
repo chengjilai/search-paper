@@ -14,15 +14,15 @@ import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-import cache
-import http_client
-import openalex_client as oalex
-import semantic_scholar_client as s2
-import crossref_client as cr
-import arxiv_client
-import medrxiv_client
-import pubmed_client
-from utils import title_similarity, has_medical_terms
+from . import cache
+from . import http_client
+from . import openalex_client as oalex
+from . import semantic_scholar_client as s2
+from . import crossref_client as cr
+from . import arxiv_client
+from . import medrxiv_client
+from . import pubmed_client
+from .utils import title_similarity, has_medical_terms
 
 logger = logging.getLogger(__name__)
 
