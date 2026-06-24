@@ -58,15 +58,14 @@ def advanced_google_scholar_search(
         if author:
             full_query = f'author:"{author}" {query}'
 
-        search_kwargs = {}
         if year_range:
-            search_kwargs["year_low"] = year_range[0]
-            search_kwargs["year_high"] = year_range[1]
-
-        search_results = scholarly.search_pubs(
-            full_query,
-            **search_kwargs,
-        )
+            search_results = scholarly.search_pubs(
+                full_query,
+                year_low=year_range[0],
+                year_high=year_range[1],
+            )
+        else:
+            search_results = scholarly.search_pubs(full_query)
 
         results = []
         for _ in range(num_results):

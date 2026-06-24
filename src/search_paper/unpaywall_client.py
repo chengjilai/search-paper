@@ -89,7 +89,7 @@ def get_paper_pdf(doi: str) -> Dict[str, Any]:
     publisher_pdf = None
 
     for loc in all_locations:
-        url_str = loc.get("url", "")
+        url_str = str(loc.get("url", ""))
         if "ncbi.nlm.nih.gov/pmc" in url_str or "europepmc.org" in url_str:
             pmc_url = loc.get("pdf_url") or url_str
         elif any(s in url_str for s in ["arxiv.org", "medrxiv.org", "biorxiv.org"]):

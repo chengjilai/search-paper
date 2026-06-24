@@ -361,9 +361,7 @@ def batch_get_papers(
         batch = resp.json()
 
         for item in batch:
-            if item is None:
-                results.append(None)
-            else:
+            if item is not None:
                 results.append(_format_paper(item))
 
     return results

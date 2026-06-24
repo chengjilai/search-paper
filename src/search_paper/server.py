@@ -623,8 +623,10 @@ async def get_paper_network(
                 asyncio.to_thread(s2.get_paper_references, paper_id, num_results),
                 return_exceptions=True,
             )
-            citations = results[0] if not isinstance(results[0], Exception) else []
-            references = results[1] if not isinstance(results[1], Exception) else []
+            citations_raw = results[0]
+            references_raw = results[1]
+            citations = citations_raw if isinstance(citations_raw, list) else []
+            references = references_raw if isinstance(references_raw, list) else []
             return {
                 "citations": citations,
                 "references": references,
