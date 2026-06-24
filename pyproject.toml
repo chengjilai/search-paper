@@ -1,6 +1,6 @@
 [project]
 name = "search-paper"
-version = "0.1.2"
+version = "0.1.3"
 description = "CLI for academic paper search across 9 APIs (OpenAlex, Semantic Scholar, PubMed, arXiv, medRxiv, CrossRef, Google Scholar, ORCID, Unpaywall)"
 readme = "README.md"
 license = "MIT"
@@ -17,3 +17,9 @@ search-paper = "search_paper.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.14",
+    "ty>=0.0.39",
+]

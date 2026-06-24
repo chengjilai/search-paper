@@ -12,13 +12,18 @@ academic — single-command academic paper search across 9 APIs.
   8. ORCID -- researcher profiles, funding
   9. Unpaywall -- legal open access PDFs
 
-No API keys required. Optional env vars for higher rate limits:
-  S2_API_KEY, OPENALEX_EMAIL, NCBI_API_KEY, CROSSREF_EMAIL
+No API keys required. Env vars:
+  OPENALEX_EMAIL    — required for open_access; recommended for faster OpenAlex
+  S2_API_KEY        — optional, higher Semantic Scholar rate limits
+  NCBI_API_KEY      — optional, higher PubMed rate limits
+  CROSSREF_EMAIL    — optional, polite pool for CrossRef
 """
 
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Set, Union
 import asyncio
+import importlib.metadata
 import logging
+import sys
 
 from . import google_scholar_client as gs
 from . import orcid_client
@@ -44,10 +49,68 @@ from .formatters import (
     _ORCID_RE,
 )
 
+_package_name = "search-paper"
+try:
+    __version__ = importlib.metadata.version(_package_name)
+except importlib.metadata.PackageNotFoundError:
+    __version__ = "unknown"
+
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
+
+
+_SOURCE_ALIASES = {
+    "semantic_scholar": "s2",
+    "semanticscholar": "s2",
+    "semantic-scholar": "s2",  # hyphenated alternative
+    "google_scholar": "google_scholar",  # canonical name already
+    "googlescholar": "google_scholar",
+    "google-scholar": "google_scholar",
+    "pub_med": "pubmed",
+    "med_rxiv": "medrxiv",
+    "medrxiv": "medrxiv",
+    "bio_rxiv": "biorxiv",
+    "biorxiv": "biorxiv",
+    "open_alex": "openalex",
+    "openaire": "openalex",
+    "cross_ref": "crossref",
+    "crossref": "crossref",
+}
+
+_PAPER_SOURCES: Set[str] = {
+    "openalex", "s2", "crossref", "arxiv", "medrxiv",
+    "google_scholar", "pubmed",
+}
+_AUTHOR_SOURCES: Set[str] = {"openalex", "s2", "orcid", "google_scholar"}
+
+
+def _normalize_source(src: str, allowed: Set[str]) -> str:
+    """Normalize a source name, accepting common aliases."""
+    if not src:
+        return src
+    lower = src.strip().lower()
+    if lower in allowed:
+        return lower
+    if lower in _SOURCE_ALIASES:
+        normalized = _SOURCE_ALIASES[lower]
+        if normalized in allowed:
+            return normalized
+    return lower
+
+
+def _require_nonempty_query(query: str, tool: str) -> Optional[str]:
+    """Return an error string if query is empty, otherwise None."""
+    if not query or not query.strip():
+        return f"Empty query is not allowed for {tool}."
+    return None
+
+
+def _is_rate_limit_error(exc: Exception) -> bool:
+    """Check if an exception is a 429 rate-limit error."""
+    msg = str(exc)
+    return "429" in msg or "too many" in msg.lower()
 
 
 # ============================================================================
@@ -90,7 +153,12 @@ async def smart_search(
         brief: Return compact results (default: True)
     """
     query = _sanitize_query(query)
+    empty_err = _require_nonempty_query(query, "smart_search")
+    if empty_err:
+        return _error_dict(empty_err)
     num_results = _clamp(num_results, 1, 100)
+    if sources:
+        sources = [_normalize_source(s, _PAPER_SOURCES) for s in sources]
     logger.info(f"Smart search: {_log_query(query)}")
     try:
         result = await asyncio.to_thread(
@@ -121,6 +189,12 @@ async def smart_search(
             result["review_new_papers"] = new_count
         return result
     except Exception as e:
+        if _is_rate_limit_error(e):
+            return _error_dict(
+                "Rate limited by one or more search APIs. "
+                "Retry in a few seconds, or set S2_API_KEY / OPENALEX_EMAIL "
+                "for higher rate limits."
+            )
         return _error_dict(f"Smart search failed: {str(e)}")
 
 
@@ -150,11 +224,19 @@ async def find_paper(identifier: str, brief: bool = False) -> Dict[str, Any]:
         identifier: Paper identifier (DOI preferred), URL, or exact title
         brief: Return compact result (default: False for single lookups)
     """
+    if not identifier or not identifier.strip():
+        return _error_dict("Empty identifier is not allowed for find_paper.")
     logger.info(f"Find paper: {_log_query(identifier)}")
     try:
         result = await asyncio.to_thread(orchestrator.find_paper, identifier)
         return _compact_single(result, brief)
     except Exception as e:
+        if _is_rate_limit_error(e):
+            return _error_dict(
+                "Rate limited by one or more APIs. "
+                "Retry in a few seconds, or set S2_API_KEY / OPENALEX_EMAIL "
+                "for higher rate limits."
+            )
         return _error_dict(f"Find paper failed: {str(e)}")
 
 
@@ -197,6 +279,7 @@ async def search_papers(
                '"intestinal metaplasia"[MeSH] AND "deep learning"[ti]'
         source: API to search. Options: "openalex" (default), "s2", "crossref",
                 "arxiv", "medrxiv", "google_scholar", "pubmed".
+                Aliases accepted: "semantic_scholar", "semantic-scholar" → "s2".
         num_results: Number of results (default: 10, max: 200; pubmed max: 10000)
         year: Year filter (e.g., "2020-2025")
         brief: Return compact results (default: True)
@@ -212,8 +295,12 @@ async def search_papers(
         server: [medRxiv/bioRxiv] Which server to search (default: "medrxiv")
     """
     query = _sanitize_query(query)
+    empty_err = _require_nonempty_query(query, "search_papers")
+    if empty_err:
+        return _error_list(empty_err)
     max_for_source = 10000 if source == "pubmed" else 200
     num_results = _clamp(num_results, 1, max_for_source)
+    source = _normalize_source(source, _PAPER_SOURCES)
     logger.info(f"Search papers: query={_log_query(query)}, source={source}")
 
     try:
@@ -298,6 +385,11 @@ async def search_papers(
 
         return _compact_list(results, brief)
     except Exception as e:
+        if _is_rate_limit_error(e):
+            return _error_list(
+                f"Rate limited by {source}. Retry in a few seconds, "
+                "or set S2_API_KEY / OPENALEX_EMAIL for higher rate limits."
+            )
         return _error_list(f"Search failed ({source}): {str(e)}")
 
 
@@ -317,10 +409,14 @@ async def search_authors(
     Args:
         query: Author name or affiliation (e.g., "Ali Soroush", "Mount Sinai gastroenterology")
         source: API to search. Options: "openalex" (default), "s2", "orcid",
-                "google_scholar".
+                "google_scholar". Aliases accepted: "semantic_scholar" → "s2".
         num_results: Number of results (default: 5, max: 50)
     """
+    empty_err = _require_nonempty_query(query, "search_authors")
+    if empty_err:
+        return _error_list(empty_err)
     num_results = _clamp(num_results, 1, 50)
+    source = _normalize_source(source, _AUTHOR_SOURCES)
     logger.info(f"Search authors: query={_log_query(query)}, source={source}")
 
     try:
@@ -343,6 +439,11 @@ async def search_authors(
                 f"Unknown source: '{source}'. Options: openalex, s2, orcid, google_scholar"
             )
     except Exception as e:
+        if _is_rate_limit_error(e):
+            return _error_list(
+                f"Rate limited by {source}. Retry in a few seconds, "
+                "or set S2_API_KEY / OPENALEX_EMAIL for higher rate limits."
+            )
         return _error_list(f"Author search failed ({source}): {str(e)}")
 
 
@@ -535,6 +636,11 @@ async def get_paper_network(
                 f"Invalid direction: '{direction}'. Options: citations, references, both"
             )
     except Exception as e:
+        if _is_rate_limit_error(e):
+            return _error_list(
+                "Rate limited by Semantic Scholar. Retry in a few seconds, "
+                "or set S2_API_KEY for higher rate limits."
+            )
         return _error_list(f"Paper network lookup failed: {str(e)}")
 
 
@@ -554,10 +660,15 @@ async def recommend_papers(
     try:
         return await asyncio.to_thread(s2.get_recommended_papers, paper_id, num_results)
     except Exception as e:
+        if _is_rate_limit_error(e):
+            return _error_list(
+                "Rate limited by Semantic Scholar. Retry in a few seconds, "
+                "or set S2_API_KEY for higher rate limits."
+            )
         return _error_list(f"Recommendations failed: {str(e)}")
 
 
-async def batch_get_papers(paper_ids: List[str]) -> List[Optional[Dict[str, Any]]]:
+async def batch_get_papers(paper_ids: List[str]) -> List[Dict[str, Any]]:
     """
     Get details for up to 500 papers in a single request. Dramatically faster
     than individual lookups when processing reference lists, citation sets, or
@@ -575,6 +686,11 @@ async def batch_get_papers(paper_ids: List[str]) -> List[Optional[Dict[str, Any]
     try:
         return await asyncio.to_thread(s2.batch_get_papers, paper_ids)
     except Exception as e:
+        if _is_rate_limit_error(e):
+            return _error_list(
+                "Rate limited by Semantic Scholar. Retry in a few seconds, "
+                "or set S2_API_KEY for higher rate limits."
+            )
         return _error_list(f"Batch lookup failed: {str(e)}")
 
 
@@ -681,6 +797,8 @@ async def open_access(
     """
     Find legal open access PDFs for papers by DOI. Checks Unpaywall, PubMed
     Central, preprint servers, and institutional repositories.
+
+    Requires OPENALEX_EMAIL environment variable to be set.
 
     Pass a single DOI for full resolution details, or multiple DOIs for a
     batch status check.
@@ -1043,17 +1161,19 @@ async def snowball_search(
             query=_json.dumps(seed_paper_ids),
             filters={"direction": direction},
             raw_count=harvest["total_harvested"],
-            new_count=len(new_papers),
+            new_count=0,
         )
+        new_count = 0
         if new_papers:
-            review_manager.add_papers(review_id, search_id, new_papers, "snowball")
+            new_count = review_manager.add_papers(review_id, search_id, new_papers, "snowball")
+        review_manager.update_search_new_count(search_id, new_count)
 
         return {
             "seed_count": harvest["seed_count"],
             "total_harvested": harvest["total_harvested"],
             "duplicates_within_snowball": harvest["duplicates_within_snowball"],
             "duplicates_against_review": duplicates_against_review,
-            "new_candidates_added": len(new_papers),
+            "new_candidates_added": new_count,
             "search_id": search_id,
         }
     except Exception as e:
@@ -1135,7 +1255,6 @@ _TOOLS = {
 
 
 def main():
-    import sys
     import json as _json
     import argparse
 
@@ -1143,8 +1262,13 @@ def main():
         prog="search-paper",
         description="Academic search CLI across 9 APIs (OpenAlex, Semantic Scholar, PubMed, arXiv, medRxiv, CrossRef, Google Scholar, ORCID, Unpaywall)",
     )
-    ap.add_argument("--tool", "-t", choices=list(_TOOLS),
-                    help="Tool name (required unless --list-tools)")
+    ap.add_argument("--version", "-V", action="version", version=f"%(prog)s {__version__}")
+    ap.add_argument(
+        "--tool", "-t",
+        choices=list(_TOOLS),
+        metavar="TOOL",
+        help="Tool name (required unless --list-tools). Use -L to list all.",
+    )
     ap.add_argument("--args", "-a", default="{}",
                     help='JSON arguments (e.g. \'{"query":"cancer","num_results":5}\')')
     ap.add_argument("--list-tools", "-L", action="store_true", help="List all 25 tools and exit")

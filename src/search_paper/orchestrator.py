@@ -195,9 +195,9 @@ def find_paper(identifier: str) -> Dict[str, Any]:
             source = "arxiv"
 
         elif id_type == "medrxiv_doi":
-            # medRxiv API for preprint DOIs
+            # medRxiv/bioRxiv preprint DOIs
             result = medrxiv_client.get_medrxiv_preprint(clean_id)
-            source = "medrxiv"
+            source = result.get("server", "medrxiv") if isinstance(result, dict) else "medrxiv"
 
         elif id_type == "s2":
             # Semantic Scholar ID

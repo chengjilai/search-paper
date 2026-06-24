@@ -44,7 +44,7 @@ def esearch(
     params.update(
         {
             "term": query,
-            "retmax": min(max_results, 10000),
+            "retmax": str(min(max_results, 10000)),
             "retmode": "json",
         }
     )
@@ -80,8 +80,8 @@ def efetch(
     elif webenv and query_key:
         params["WebEnv"] = webenv
         params["query_key"] = query_key
-        params["retstart"] = retstart
-        params["retmax"] = retmax
+        params["retstart"] = str(retstart)
+        params["retmax"] = str(retmax)
     else:
         return []
 

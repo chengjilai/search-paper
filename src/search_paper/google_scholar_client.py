@@ -37,7 +37,7 @@ def google_scholar_search(query: str, num_results: int = 5) -> List[Dict[str, An
 def advanced_google_scholar_search(
     query: str,
     author: Optional[str] = None,
-    year_range: Optional[tuple] = None,
+    year_range: Optional[tuple[int, int]] = None,
     num_results: int = 5,
 ) -> List[Dict[str, Any]]:
     """
@@ -58,10 +58,14 @@ def advanced_google_scholar_search(
         if author:
             full_query = f'author:"{author}" {query}'
 
+        search_kwargs = {}
+        if year_range:
+            search_kwargs["year_low"] = year_range[0]
+            search_kwargs["year_high"] = year_range[1]
+
         search_results = scholarly.search_pubs(
             full_query,
-            year_low=year_range[0] if year_range else None,
-            year_high=year_range[1] if year_range else None,
+            **search_kwargs,
         )
 
         results = []

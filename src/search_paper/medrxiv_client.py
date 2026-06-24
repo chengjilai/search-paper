@@ -103,21 +103,45 @@ def get_medrxiv_preprint(doi: str) -> Dict[str, Any]:
     """
     doi = _clean_doi(doi)
 
-    url = f"{MEDRXIV_API}/details/{quote(doi, safe='/')}/json"
-    resp = http_client.get(url)
-    resp.raise_for_status()
-    data = resp.json()
+    # 10.1101/ DOIs are shared between medRxiv and bioRxiv.
+    # Try both APIs — if the first returns empty, fall back to the other.
+    if "biorxiv" in doi.lower():
+        servers = [("biorxiv", BIORXIV_API), ("medrxiv", MEDRXIV_API)]
+    elif "medrxiv" in doi.lower():
+        servers = [("medrxiv", MEDRXIV_API), ("biorxiv", BIORXIV_API)]
+    else:
+        servers = [("medrxiv", MEDRXIV_API), ("biorxiv", BIORXIV_API)]
 
-    collection = data.get("collection", [])
-    if not collection:
+    data = None
+    used_server = None
+    for server, base in servers:
+        url = f"{base}/details/{server}/{quote(doi, safe='/')}/json"
+        resp = http_client.get(url)
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("collection"):
+            used_server = server
+            break
+        # Empty collection — might be a real not-found or wrong server.
+        # Known wrong-server messages trigger fallback; anything else is a true miss.
+        msgs = data.get("messages", [])
+        if not msgs or not any(
+            m.get("status") in ("Server not recognized", "no posts found") for m in msgs
+        ):
+            used_server = server
+            break
+
+    if used_server is None:
+        used_server = servers[-1][0]
+
+    if not data or not data.get("collection"):
         return {"error": f"Preprint not found: {doi}"}
 
+    collection = data["collection"]
     # Return the most recent version
     latest = collection[-1]
 
-    # Determine server from DOI
-    server = "biorxiv" if "biorxiv" in doi.lower() else "medrxiv"
-    result = _format_preprint(latest, server)
+    result = _format_preprint(latest, used_server)
 
     # Add version history if multiple versions exist
     if len(collection) > 1:

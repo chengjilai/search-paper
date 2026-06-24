@@ -19,6 +19,15 @@ search-paper -t search_papers -a '{"query":"cancer","source":"pubmed","num_resul
 search-paper -L  # list all 25 tools
 ```
 
+## Env vars
+
+| Variable | Required for | Effect |
+|---|---|---|
+| `OPENALEX_EMAIL` | `open_access` (required) | Unpaywall + faster OpenAlex |
+| `S2_API_KEY` | — | Higher Semantic Scholar rate limits |
+| `NCBI_API_KEY` | — | Higher PubMed rate limits |
+| `CROSSREF_EMAIL` | — | Polite pool for CrossRef |
+
 ## License
 
 MIT

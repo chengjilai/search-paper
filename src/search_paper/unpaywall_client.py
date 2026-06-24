@@ -10,7 +10,7 @@ Rate limit: 100,000 requests/day.
 """
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Dict, List
+from typing import Any, Dict, List, cast
 from . import http_client
 
 UNPAYWALL_BASE = "https://api.unpaywall.org/v2"
@@ -171,7 +171,7 @@ def batch_check_oa(dois: List[str]) -> List[Dict[str, Any]]:
         except Exception as e:
             return idx, {"doi": doi, "error": str(e)}
 
-    results = [None] * len(dois)
+    results: List[Dict[str, Any]] = cast(List[Dict[str, Any]], [None] * len(dois))
     with ThreadPoolExecutor(max_workers=10) as executor:
         futures = {executor.submit(_check_single, (i, d)): i for i, d in enumerate(dois)}
         for future in as_completed(futures):

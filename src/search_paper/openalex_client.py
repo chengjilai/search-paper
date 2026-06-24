@@ -259,10 +259,18 @@ def get_author_works(
     # Extract the raw ID for filtering
     raw_id = author_id.split("/")[-1] if "/" in author_id else author_id
 
+    # OpenAlex uses different filter keys for author ID vs ORCID
+    if author_id.startswith("orcid:"):
+        filter_key = "author.orcid"
+        filter_value = author_id[6:]  # strip "orcid:" prefix
+    else:
+        filter_key = "author.id"
+        filter_value = raw_id
+
     url = f"{OPENALEX_BASE}/works"
     params = _params_with_email(
         {
-            "filter": f"author.id:{raw_id}",
+            "filter": f"{filter_key}:{filter_value}",
             "per_page": min(num_results, 200),
             # Relevance is the default sort; omit it. Others need :desc suffix.
             **({} if sort_by == "relevance_score" else {"sort": f"{sort_by}:desc"}),
